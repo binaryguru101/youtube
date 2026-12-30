@@ -89,7 +89,9 @@ function validateYouTubeMetadata(metadata = {}) {
     if (Array.from(value.description).length > MAX_DESCRIPTION_LENGTH) errors.push(`Description exceeds ${MAX_DESCRIPTION_LENGTH} characters.`);
   }
   if (!/^\d{1,3}$/.test(value.categoryId)) errors.push('YouTube category must be a numeric category ID.');
-  if (!/^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(value.defaultLanguage)) errors.push('Default language must be a valid language code.');
+  const languageCode = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+  if (!languageCode.test(value.defaultLanguage)) errors.push('Default language must be a valid language code.');
+  if (!languageCode.test(value.defaultAudioLanguage)) errors.push('Default audio language must be a valid language code.');
   if (value.tags.length < 3) warnings.push('Fewer than three usable tags remain after validation.');
 
   return { valid: errors.length === 0, errors, warnings, value };
