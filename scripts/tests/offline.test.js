@@ -154,3 +154,24 @@ test('TSV keeps imported text in literal cells and rejects conflicting options',
   assert.equal(conflict.status, 1);
   assert.match(conflict.stderr.toString(), /either --text or --tsv/);
 });
+
+test('report set checks every destination before writing', t => {
+  const { writeReports } = require('../growth/snapshot-github');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'report-set-'));
+  const previous = process.env.GROWTH_SNAPSHOT_REPLACE;
+  delete process.env.GROWTH_SNAPSHOT_REPLACE;
+  t.after(() => {
+    if (previous !== undefined) process.env.GROWTH_SNAPSHOT_REPLACE = previous;
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const reports = ['a', 'b', 'c', 'd'].map(name => [path.join(dir, name), name]);
+  fs.writeFileSync(reports[3][0], 'prior');
+  assert.throws(() => writeReports(reports), /already exists/);
+  assert.deepEqual(fs.readdirSync(dir), ['d']);
+  assert.equal(fs.readFileSync(reports[3][0], 'utf8'), 'prior');
+  fs.unlinkSync(reports[3][0]);
+  writeReports(reports);
+  for (const [file, value] of reports) assert.equal(fs.readFileSync(file, 'utf8'), value);
+  process.env.GROWTH_SNAPSHOT_REPLACE = '1';
+  writeReports(reports);
+});

@@ -230,11 +230,20 @@ function markdownForks(census) {
   return `${lines.join('\n')}\n`;
 }
 
-function writeReport(filePath, contents) {
+function checkDestination(filePath) {
   if (fs.existsSync(filePath) && process.env.GROWTH_SNAPSHOT_REPLACE !== '1') {
     throw new Error(`Snapshot already exists: ${filePath}. Set GROWTH_SNAPSHOT_REPLACE=1 only to correct the same baseline.`);
   }
+}
+
+function writeReport(filePath, contents) {
+  checkDestination(filePath);
   fs.writeFileSync(filePath, contents);
+}
+
+function writeReports(reports) {
+  for (const [filePath] of reports) checkDestination(filePath);
+  for (const [filePath, contents] of reports) writeReport(filePath, contents);
 }
 
 function main() {
@@ -300,10 +309,12 @@ function main() {
   };
 
   fs.mkdirSync(REPORT_ROOT, { recursive: true });
-  writeReport(path.join(REPORT_ROOT, `baseline-${snapshotDate}.json`), `${JSON.stringify(snapshot, null, 2)}\n`);
-  writeReport(path.join(REPORT_ROOT, `baseline-${snapshotDate}.md`), markdownBaseline(snapshot));
-  writeReport(path.join(REPORT_ROOT, `fork-census-${snapshotDate}.json`), `${JSON.stringify(census, null, 2)}\n`);
-  writeReport(path.join(REPORT_ROOT, `fork-census-${snapshotDate}.md`), markdownForks(census));
+  writeReports([
+    [path.join(REPORT_ROOT, `baseline-${snapshotDate}.json`), `${JSON.stringify(snapshot, null, 2)}\n`],
+    [path.join(REPORT_ROOT, `baseline-${snapshotDate}.md`), markdownBaseline(snapshot)],
+    [path.join(REPORT_ROOT, `fork-census-${snapshotDate}.json`), `${JSON.stringify(census, null, 2)}\n`],
+    [path.join(REPORT_ROOT, `fork-census-${snapshotDate}.md`), markdownForks(census)],
+  ]);
   console.log(`Saved GitHub baseline and fork census to ${REPORT_ROOT}`);
 }
 
@@ -316,4 +327,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { repositoryName, escapeMarkdownCell, formatPercent, groupStarsByDay, markdownBaseline, markdownForks, percent, selectForkCandidates };
+module.exports = { writeReports, repositoryName, escapeMarkdownCell, formatPercent, groupStarsByDay, markdownBaseline, markdownForks, percent, selectForkCandidates };
