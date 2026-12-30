@@ -5,11 +5,12 @@ const { TextDecoder } = require('node:util');
 const readStoryboard = require('../dashboard/storyboard-import');
 const { buildShotPlan } = require('../utils/narration-shot-planner');
 
-const HELP = `Usage: node scripts/import-storyboard.js export.json [--text | --tsv]
+const HELP = `Usage: node scripts/import-storyboard.js export.json [--text | --tsv | --check]
 
 Import a storyboard export (JSON, up to 1 MiB) and print the scenes with an
 estimated shot plan as JSON.
 
+  --check    validate the export and print only the scene count
   --tsv      print spreadsheet columns with start and end times in seconds
   --text     print a numbered shot list instead of JSON
   -h, --help show this text
@@ -49,13 +50,16 @@ if (require.main === module) {
     if (args.length === 1 && (args[0] === '--help' || args[0] === '-h')) {
       console.log(HELP);
     } else {
+      const check = args.includes('--check');
+      if (check) args.splice(args.indexOf('--check'), 1);
       const text = args.includes('--text');
       const tsv = args.includes('--tsv');
+      if (check && (text || tsv)) throw new Error('Choose a single mode.');
       if (text && tsv) throw new Error('Choose either --text or --tsv.');
       if (tsv) args.splice(args.indexOf('--tsv'), 1);
       if (text) args.splice(args.indexOf('--text'), 1);
       const [file] = args;
-      if (args.length !== 1 || file.startsWith('--')) throw new Error('Usage: node scripts/import-storyboard.js export.json [--text | --tsv]');
+      if (args.length !== 1 || file.startsWith('--')) throw new Error('Usage: node scripts/import-storyboard.js export.json [--text | --tsv | --check]');
       const stat = fs.statSync(file);
       if (!stat.isFile() || stat.size > 1048576) throw new Error('Expected a file up to 1 MiB.');
       const bytes = fs.readFileSync(file);
@@ -65,11 +69,16 @@ if (require.main === module) {
       } catch {
         throw new Error('Expected a UTF-8 encoded storyboard.');
       }
+      if (check) {
+        const scenes = readStoryboard(JSON.parse(source));
+        console.log(scenes.length + ' scenes');
+        return;
+      }
       const result = importPlan(JSON.parse(source));
       console.log(tsv ? tsvPlan(result) : text ? textPlan(result) : JSON.stringify(result, null, 2));
     }
   } catch (error) {
-    console.error('Storyboard import failed:', error.message);
+    console.error('Storyboard import failed:', process.argv.includes('--check') ? 'Check the file and format.' : error.message);
     process.exitCode = 1;
   }
 }
