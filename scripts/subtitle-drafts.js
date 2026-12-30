@@ -33,6 +33,7 @@ function draft(text, wordsPerMinute = 150, webVtt = false) {
     throw Error('Choose a pace between 40 and 400 words per minute.');
   }
   if (!text.trim() || text.includes('\0')) throw Error('Provide a nonempty plain text script.');
+  text = text.replace(/\r\n?/g, '\n');
   const plan = buildShotPlan([{ id: 'draft', scriptText: text }], { wordsPerMinute });
   return (webVtt ? 'WEBVTT\n\n' : '') + plan.shots.map((shot, index) => [
     index + 1,
