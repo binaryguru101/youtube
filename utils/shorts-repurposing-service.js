@@ -3,6 +3,8 @@ const path = require('path');
 const { runFFmpeg } = require('./ffmpeg');
 const { Logger } = require('./logger');
 
+const { normalizeTags } = require('./youtube-metadata-validator');
+
 const LAYOUTS = new Set(['blur', 'crop', 'stacked']);
 
 function clamp(value, minimum, maximum) {
@@ -64,6 +66,7 @@ class ShortsRepurposingService {
     const windows = this.selectWindows(scenes, count);
     const baseTime = this.nextPublishBase(bundle);
     const inheritedEvidence = this.inheritedEvidence(bundle);
+    const tags = normalizeTags(bundle.seo?.tags).filter(tag => tag.toLowerCase() !== 'shorts');
     const clips = windows.map((window, position) => {
       const lead = window.scenes[0];
       const hook = sentence(lead.scriptText) || lead.label || sourceTitle;
@@ -73,7 +76,7 @@ class ShortsRepurposingService {
         position,
         title,
         description: truncate(`A quick takeaway from ${sourceTitle}. Watch the full video on this channel. #Shorts`, 5000),
-        tags: [...new Set([...(bundle.seo?.tags || []), 'Shorts'])].slice(0, 15),
+        tags: [...tags.slice(0, 14), 'Shorts'],
         sourceSceneIds: window.scenes.map(scene => scene.id),
         startSeconds: window.startSeconds,
         duration: window.duration,
