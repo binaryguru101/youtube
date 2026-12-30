@@ -71,3 +71,21 @@ npm run demo:render
 Open the printed path under `temp/sunrise-*/sunrise.mp4`. The sun should rise over the mountains in three shots. The file is silent, 1920 × 1080, 30 fps and three seconds long. Each run uses a fresh directory. Delete that generated directory when finished.
 
 The [source](render-storyboard.js) checks the duration and decodes the entire MP4. To experiment, change the three sky colours and run it again. Missing provider warnings do not affect this local example. If it fails, run `npm run doctor` and include the failing check, Node version and operating system in your issue. Never include credentials.
+
+## Compare storyboard and narration timing
+
+Run from the repository root.
+
+```sh
+node scripts/import-storyboard.js examples/storyboard.json --tsv
+```
+
+The preview shows the storyboard's exported scene durations. Add the three
+`durationSec` values from the sample to get **3 + 3.5 + 3 = 9.5 seconds**.
+
+The TSV estimates how long the words take to read at 150 words per minute.
+The scenes contain 6, 7 and 6 words. At 0.4 seconds per word, the estimates
+add up to **2.4 + 2.8 + 2.4 = 7.6 seconds**. The final end time is 7.6.
+
+Both are estimates. Compare them with your recording before setting the final
+cuts, especially if the speaker pauses between scenes.
